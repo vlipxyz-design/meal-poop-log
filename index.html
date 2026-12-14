@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>吃饭拉屎记录</title>
+<meta name="description" content="一键记录吃饭、拉屎、维生素和月经的时间。数据只存在你自己的设备上。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="吃饭拉屎">
+<meta name="theme-color" content="#fbf8f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15120f" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light dark;--bg:#fbf8f3;--card:#ffffff;--ink:#1d1a16;--mute:#6f675d;--line:#e8e1d6;--well:#f6f1ea;--meal:#7a6a9a;--poop:#b8890f;--vit:#2a6f97;--mens:#c2185b;--on:#ffffff}
+@media(prefers-color-scheme:dark){:root{--bg:#15120f;--card:#211c17;--ink:#f2ece3;--mute:#a99f92;--line:#352e27;--well:#1a1612;--meal:#b3a5d1;--poop:#e2b94a;--vit:#6fb3d9;--mens:#f06292;--on:#15120f}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:32px;line-height:1.05;margin:6px 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 10px}
+.status{color:var(--mute);margin:0 0 16px;display:flex;flex-wrap:wrap;gap:2px 18px}
+.status b{color:var(--ink);font-weight:600;white-space:nowrap}
+.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--mute);margin:0 0 14px}
+.note[hidden]{display:none}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big button{border:0;border-radius:20px;color:var(--on);min-height:150px;padding:16px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;box-shadow:0 2px 0 rgba(0,0,0,.12),0 10px 24px -14px rgba(0,0,0,.5);transition:transform .12s;touch-action:manipulation}
+.big button:active{transform:scale(.97)}
+.big svg{width:46px;height:46px}
+.big strong{font-size:clamp(20px,5vw,30px);line-height:1.05;white-space:nowrap}
+.big small{font-size:14px;opacity:.85}
+#bMeal{background:var(--meal)}#bPoop{background:var(--poop)}#bVit{background:var(--vit)}
+.sub{display:flex;justify-content:space-between;gap:8px;margin:8px 0 26px}
+#bMens{color:var(--mens);border-color:var(--mens)}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;min-height:44px;padding:0 14px;font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+.lang{flex:none;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--meal);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.row{display:grid;grid-template-columns:5.8em minmax(0,1fr);align-items:center;gap:8px;height:30px}
+.dl{font-size:13px;color:var(--mute);white-space:nowrap}
+.tr{position:relative;height:22px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 25%),var(--well)}
+.dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--meal);border:2px solid var(--card)}
+.dot.poop{background:var(--poop);border-radius:3px}
+.dot.vit{background:var(--vit);border-radius:2px;width:10px;height:10px;margin:-5px 0 0 -5px;transform:rotate(45deg)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.tabs button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:10px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on.meal{background:var(--meal);border-color:var(--meal);color:var(--on)}.tabs button.on.poop{background:var(--poop);border-color:var(--poop);color:var(--on)}.tabs button.on.vit{background:var(--vit);border-color:var(--vit);color:var(--on)}
+.mk{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mens);margin-left:4px;vertical-align:1px}
+.axis{display:grid;grid-template-columns:5.8em minmax(0,1fr);gap:8px;font-size:13px;color:var(--mute);margin-top:4px}
+.axis div{display:flex;justify-content:space-between}
+.legend{font-size:13px;color:var(--mute);margin-top:8px}
+.wh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}.wh h2{margin:0}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav #tdy{font-size:14px}
+.nav input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 8px}
+#wk{height:210px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;-webkit-overflow-scrolling:touch;border-block:1px solid var(--line)}
+#wk .row{scroll-snap-align:start}
+.days{margin-top:28px}
+.dh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:15px;font-weight:600;margin:22px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.dh span{font-weight:400;color:var(--mute);font-size:14px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:3.4em auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 0}
+li time{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k{font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--on);white-space:nowrap}
+.k.meal{background:var(--meal)}.k.poop{background:var(--poop)}.k.vit{background:var(--vit)}.k.mens{background:var(--mens)}
+.d{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+li .ghost{min-height:40px;font-size:14px;padding:0 10px}
+.empty{color:var(--mute);text-align:center;padding:28px 0}
+.more{display:block;margin:20px auto 0}
+.data{margin-top:40px}
+.data p{color:var(--mute);font-size:14px;margin:0 0 12px;max-width:62ch}
+.data .acts2{display:flex;flex-wrap:wrap;gap:8px}
+.tip{font-size:14px;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 16px}
+.tip[hidden]{display:none}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;z-index:10;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.ov[hidden]{display:none}
+.sheet{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:min(460px,100%);display:grid;gap:12px;max-height:calc(100dvh - 24px);overflow-y:auto}
+.sheet h3{margin:0;font-size:20px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.seg label{border:1px solid var(--line);border-radius:10px;min-height:44px;display:grid;place-items:center;cursor:pointer;font-weight:600;font-size:15px;text-align:center;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg label:has(input:focus-visible){outline:3px solid var(--meal)}
+.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.f input,.f select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%;-webkit-appearance:none;appearance:none}
+.f[hidden]{display:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts span{flex:1}
+.pri{background:var(--ink);color:var(--bg);border:0;border-radius:10px;min-height:44px;padding:0 20px;font:inherit;font-weight:600;cursor:pointer}
+.danger{color:var(--mens)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:6px;z-index:20;width:max-content;max-width:calc(100% - 24px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast[hidden]{display:none}
+.toast span{flex:1;font-size:15px}
+.toast button{background:none;border:0;color:var(--bg);font:inherit;font-weight:600;min-height:40px;padding:0 10px;cursor:pointer;text-decoration:underline}
+.toast button[hidden]{display:none}
+@media(max-width:420px){.big button{min-height:124px;padding:12px;border-radius:16px}.big small{font-size:12px}.big svg{width:36px;height:36px}li{grid-template-columns:3.2em auto minmax(0,1fr) auto;gap:8px}}
+@media(prefers-reduced-motion:reduce){.big button{transition:none}}
+</style></head><body>
+<main>
+<div class="top"><h1 data-i="title">吃饭 · 拉屎</h1><button class="ghost lang" id="lang">EN</button></div>
+<p class="status" id="st"></p>
+<p class="tip" id="tip" hidden></p>
+<p class="note" id="nt" hidden></p>
+<div class="big">
+<button id="bMeal"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 23h38a19 19 0 0 1-38 0z" fill="currentColor"/><path d="M13 20c3-7 19-7 22 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27 3l9 15M33 2l8 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span><strong data-i="bMeal">吃饭</strong><br><small data-i="tapNow">点一下，记下现在</small></span></button>
+<button id="bPoop"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="3" width="15" height="17" rx="3" fill="currentColor"/><path d="M5 22h38v3a15 15 0 0 1-12 14.7L33 46H15l2-6.3A15 15 0 0 1 5 25z" fill="currentColor"/></svg><span><strong data-i="bPoop">拉屎</strong><br><small data-i="tapNow">点一下，记下现在</small></span></button>
+<button id="bVit"><svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-40 24 24)"><rect x="5" y="15" width="38" height="18" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 15h10v18H14a9 9 0 0 1 0-18z" fill="currentColor"/></g></svg><span><strong data-i="bVit">吃维生素</strong><br><small data-i="tapNow">点一下，记下现在</small></span></button>
+</div>
+<div class="sub"><button class="ghost" id="bMens">月经开始</button><button class="ghost" id="bAdd" data-i="addPast">补记一条</button></div>
+
+<section class="card"><div class="wh"><h2 id="wt">最近 7 天</h2><div class="nav"><input type="date" id="dp" data-ia="pickDate" aria-label="选择日期"><button class="ghost" id="tdy" data-i="today" hidden>回到今天</button></div></div>
+<div class="tabs" id="tabs" role="tablist"><button data-t="meal" class="on meal" role="tab" data-i="meal">吃饭</button><button data-t="poop" class="poop" role="tab" data-i="poop">拉屎</button><button data-t="vit" class="vit" role="tab" data-i="vit">维生素</button></div>
+<div id="wk"></div>
+<div class="axis"><span></span><div><span data-i="h0">0点</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+<div class="legend"><span class="mk"></span> <span data-i="legend">日期旁边的小红点 = 月经期</span></div></section>
+
+<section class="days"><h2 data-i="daily">每日记录</h2><div id="ls"></div></section>
+
+<section class="data"><h2 data-i="dataH">数据与备份</h2><p data-i="privacy">所有记录只保存在这台设备上，不会上传到任何服务器。换手机或清理浏览器数据之前，记得先导出备份。</p>
+<div class="acts2"><button class="ghost" id="exJson" data-i="exJson">导出备份</button><button class="ghost" id="exCsv" data-i="exCsv">导出表格 (CSV)</button><button class="ghost" id="imBtn" data-i="importB">导入备份</button><input type="file" id="imFile" accept=".json,application/json" hidden></div></section>
+</main>
+
+<div class="ov" id="ov" hidden><form class="sheet" id="fm">
+<h3 id="fh">编辑记录</h3>
+<div class="seg"><label><input type="radio" name="k" value="meal"><span data-i="meal">吃饭</span></label><label><input type="radio" name="k" value="poop"><span data-i="poop">拉屎</span></label><label><input type="radio" name="k" value="vit"><span data-i="vit">维生素</span></label><label><input type="radio" name="k" value="mens"><span data-i="mens">月经</span></label></div>
+<label class="f"><span data-i="time">时间</span><input type="datetime-local" id="ft" required></label>
+<label class="f" id="tagw"><span data-i="whichMeal">哪一餐</span><select id="ftag"></select></label>
+<label class="f" id="vw"><span data-i="vitWhat">吃了什么</span><input id="fv" maxlength="40" data-ip="vitPh" placeholder="比如 维生素D、复合维生素"></label>
+<label class="f" id="mw"><span data-i="startEnd">开始还是结束</span><select id="fms"><option value="start" data-i="mensStart">月经开始</option><option value="end" data-i="mensEnd">月经结束</option></select></label>
+<label class="f" id="bw"><span data-i="bristol">性状（布里斯托分型，可不填）</span><select id="fb"></select></label>
+<label class="f"><span data-i="noteL">备注</span><input id="fn" maxlength="120" data-ip="optional" placeholder="可不填"></label>
+<div class="acts"><button type="button" class="ghost danger" id="fdel" data-i="del">删除</button><span></span><button type="button" class="ghost" id="fc" data-i="cancel">取消</button><button class="pri" data-i="save">保存</button></div>
+</form></div>
+<div class="toast" id="toast" hidden><span id="tm"></span><button id="ta"></button><button id="tb"></button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=x=>{const d=new Date(x);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ymk=x=>{const d=new Date(x);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const hm=x=>{const d=new Date(x);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const KINDS=['meal','poop','vit','mens'];
+const TAGS=['早餐','午餐','晚餐','加餐','夜宵'];
+const ENM=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ENW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const ZHW='日一二三四五六';
+const S={
+ zh:{docTitle:'吃饭拉屎记录',title:'吃饭 · 拉屎',meal:'吃饭',poop:'拉屎',vit:'维生素',mens:'月经',
+  bMeal:'吃饭',bPoop:'拉屎',bVit:'吃维生素',tapNow:'点一下，记下现在',mensStart:'月经开始',mensEnd:'月经结束',addPast:'补记一条',
+  lastN:n=>'最近 '+n+' 天',pickDate:'选择日期',today:'回到今天',h0:'0点',legend:'日期旁边的小红点 = 月经期',daily:'每日记录',
+  editT:'编辑记录',time:'时间',whichMeal:'哪一餐',vitWhat:'吃了什么',vitPh:'比如 维生素D、复合维生素',startEnd:'开始还是结束',
+  bristol:'性状（布里斯托分型，可不填）',noteL:'备注',optional:'可不填',del:'删除',cancel:'取消',save:'保存',
+  tags:{'早餐':'早餐','午餐':'午餐','晚餐':'晚餐','加餐':'加餐','夜宵':'夜宵'},
+  BR:['不记录','1 型：分散硬球','2 型：结块香肠状','3 型：有裂纹香肠状','4 型：光滑香肠状','5 型：软团','6 型：糊状','7 型：水样'],
+  lastMeal:'上次吃饭',lastPoop:'上次拉屎',lastVit:'上次吃维生素',notYet:'还没记',
+  mensDay:n=>'月经 <b>第 '+n+' 天</b>',mensAgo:n=>'上次月经开始 <b>'+n+' 天前</b>',mensTip:n=>'月经第 '+n+' 天',
+  now:'刚刚',minAgo:m=>m+' 分钟前',hrAgo:(h,m)=>h+' 小时'+(m?' '+m+' 分':'')+'前',dayAgo:(d,x)=>d+' 天前（'+x+'）',
+  todayW:'今天',yest:'昨天',
+  rowL:d=>(d.getMonth()+1)+'/'+d.getDate()+' 周'+ZHW[d.getDay()],
+  md:d=>(d.getMonth()+1)+'月'+d.getDate()+'日',
+  dayN:d=>(d.getMonth()+1)+'月'+d.getDate()+'日 周'+ZHW[d.getDay()],
+  counts:(m,p,v,pd)=>'吃 '+m+' 次 · 拉 '+p+' 次'+(v?' · 维生素 '+v+' 次':'')+(pd?' · 月经第 '+pd+' 天':''),
+  start:'开始',end:'结束',edit:'编辑',more:'显示更早的记录',none:'还没有记录，点上面的按钮开始。',
+  cantSave:'这台设备无法保存，可能是隐私模式或存储已满',logged:'已记录',details:'补充详情',undo:'撤销',saved:'已保存',deleted:'已删除',
+  dataH:'数据与备份',privacy:'所有记录只保存在这台设备上，不会上传到任何服务器。换手机或清理浏览器数据之前，记得先导出备份。',
+  exJson:'导出备份',exCsv:'导出表格 (CSV)',importB:'导入备份',imported:n=>'已导入 '+n+' 条新记录',importFail:'这个文件不是有效的备份',
+  csvHead:['日期','时间','类型','详情','备注'],
+  tipIos:'想像 App 一样用：在 Safari 里点分享按钮 → 添加到主屏幕。这样打开更快，记录也更不容易被系统清理。',
+  tipOther:'想像 App 一样用：在浏览器菜单里选「添加到主屏幕」或「安装应用」。',
+  nNoStore:'这个浏览器不能保存数据（可能开了无痕/隐私模式），关掉页面后记录会丢失。',
+  langBtn:'EN'},
+ en:{docTitle:'Meal & Poop Log',title:'Meals · Poops',meal:'Meal',poop:'Poop',vit:'Vitamin',mens:'Period',
+  bMeal:'Meal',bPoop:'Poop',bVit:'Vitamin',tapNow:'Tap to log now',mensStart:'Period started',mensEnd:'Period ended',addPast:'Add past entry',
+  lastN:n=>'Last '+n+' days',pickDate:'Pick a date',today:'Back to today',h0:'0h',legend:'Red dot by a date = period day',daily:'Daily log',
+  editT:'Edit entry',time:'Time',whichMeal:'Which meal',vitWhat:'What did you take',vitPh:'e.g. Vitamin D, multivitamin',startEnd:'Start or end',
+  bristol:'Stool type (Bristol scale, optional)',noteL:'Note',optional:'Optional',del:'Delete',cancel:'Cancel',save:'Save',
+  tags:{'早餐':'Breakfast','午餐':'Lunch','晚餐':'Dinner','加餐':'Snack','夜宵':'Late-night snack'},
+  BR:['Not recorded','Type 1: separate hard lumps','Type 2: lumpy sausage','Type 3: sausage with cracks','Type 4: smooth sausage','Type 5: soft blobs','Type 6: mushy','Type 7: watery'],
+  lastMeal:'Last meal',lastPoop:'Last poop',lastVit:'Last vitamin',notYet:'none yet',
+  mensDay:n=>'Period <b>day '+n+'</b>',mensAgo:n=>'Last period started <b>'+n+(n===1?' day':' days')+' ago</b>',mensTip:n=>'Period day '+n,
+  now:'just now',minAgo:m=>m+' min ago',hrAgo:(h,m)=>h+'h'+(m?' '+m+'m':'')+' ago',dayAgo:(d,x)=>d+(d===1?' day':' days')+' ago ('+x+')',
+  todayW:'Today',yest:'Yesterday',
+  rowL:d=>ENW[d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate(),
+  md:d=>ENM[d.getMonth()]+' '+d.getDate(),
+  dayN:d=>ENW[d.getDay()]+', '+ENM[d.getMonth()]+' '+d.getDate(),
+  counts:(m,p,v,pd)=>'Meals '+m+' · Poops '+p+(v?' · Vitamin '+v:'')+(pd?' · Period day '+pd:''),
+  start:'Start',end:'End',edit:'Edit',more:'Show earlier entries',none:'No entries yet — tap a button above to start.',
+  cantSave:'Couldn’t save on this device (private mode or storage full?)',logged:'Logged',details:'Add details',undo:'Undo',saved:'Saved',deleted:'Deleted',
+  dataH:'Your data',privacy:'Everything stays on this device — nothing is uploaded to any server. Export a backup before switching phones or clearing browser data.',
+  exJson:'Export backup',exCsv:'Export spreadsheet (CSV)',importB:'Import backup',imported:n=>'Imported '+n+' new '+(n===1?'entry':'entries'),importFail:'That file isn’t a valid backup',
+  csvHead:['Date','Time','Type','Detail','Note'],
+  tipIos:'Use it like an app: in Safari tap Share → Add to Home Screen. It opens faster and your entries are less likely to be cleared by the system.',
+  tipOther:'Use it like an app: choose “Add to Home screen” or “Install app” in your browser menu.',
+  nNoStore:'This browser can’t save data (private browsing?). Entries will be lost when you close the page.',
+  langBtn:'中文'}};
+const LS='meal-poop-log-v1', LL='mpl-lang';
+let lang=(navigator.language||'').toLowerCase().startsWith('zh')?'zh':'en';
+try{const v=localStorage.getItem(LL);if(v==='en'||v==='zh')lang=v}catch(e){}
+const t=k=>S[lang][k]??S.zh[k];
+const tagT=g=>(t('tags')[g])||g;
+let tab='meal', days=[], lastRange='', months={}, shown=14, editing=null, noteKey='', canStore=true;
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ok=e=>e&&typeof e.id==='string'&&typeof e.t==='number'&&isFinite(e.t)&&KINDS.includes(e.k);
+const clean=e=>({id:String(e.id).slice(0,40),t:e.t,k:e.k,tag:typeof e.tag==='string'?e.tag.slice(0,40):'',b:Number.isInteger(e.b)&&e.b>=0&&e.b<=7?e.b:0,n:typeof e.n==='string'?e.n.slice(0,120):''});
+const all=()=>Object.values(months).flat().sort((a,b)=>b.t-a.t);
+const lastVit=()=>(all().find(x=>x.k==='vit'&&x.tag)||{}).tag||'';
+const d0=x=>{const d=new Date(x);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+function periods(L){const a=L.filter(e=>e.k==='mens').sort((x,y)=>x.t-y.t),ps=[];let cur=null;
+ for(const e of a){if(e.tag==='end'){if(cur){cur.e=e.t;ps.push(cur);cur=null}}else{if(cur){cur.e=cur.s;ps.push(cur)}cur={s:e.t,e:null}}}
+ if(cur)ps.push(cur);return ps}
+function pday(ps,ds){for(const p of ps){const s=d0(p.s),e=p.e==null?d0(Date.now()):d0(p.e);if(ds>=s&&ds<=e)return Math.round((ds-s)/864e5)+1}return 0}
+const mensOn=ps=>!!(ps.length&&ps[ps.length-1].e==null);
+function mensS(ps){const p=ps[ps.length-1];if(!p)return'';const n=d0(Date.now());
+ return '<span>'+(p.e==null?t('mensDay')(pday(ps,n)):t('mensAgo')(Math.round((n-d0(p.s))/864e5)))+'</span>'}
+const mealTag=x=>{const h=new Date(x).getHours();return h<4?'夜宵':h<10?'早餐':h<15?'午餐':h<21?'晚餐':'夜宵'};
+function ago(x){const m=Math.round((Date.now()-x)/60000);if(m<1)return t('now');if(m<60)return t('minAgo')(m);const h=Math.floor(m/60);if(h<24)return t('hrAgo')(h,m%60);return t('dayAgo')(Math.floor(h/24),hm(x))}
+function dayName(x){const diff=Math.round((d0(Date.now())-d0(x))/864e5),base=t('dayN')(new Date(x));return diff===0?t('todayW')+' · '+base:diff===1?t('yest')+' · '+base:base}
+function note(k){noteKey=k;$('#nt').hidden=!k;$('#nt').textContent=k?t(k):''}
+
+/* ---------- storage: this device only ---------- */
+function load(){try{const v=JSON.parse(localStorage.getItem(LS)||'{}');months={};for(const k in v)if(Array.isArray(v[k]))months[k]=v[k].filter(ok).map(clean)}catch(e){canStore=false}}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(months))}catch(e){toast(t('cantSave'))}}
+function put(e){const ym=ymk(e.t);for(const k in months)months[k]=months[k].filter(x=>x.id!==e.id);months[ym]=[...(months[ym]||[]),e];for(const k in months)if(!months[k].length)delete months[k];persist()}
+function drop(id){for(const k in months){months[k]=months[k].filter(x=>x.id!==id);if(!months[k].length)delete months[k]}persist()}
+const find=id=>all().find(x=>x.id===id);
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+
+function applyLang(){
+ document.documentElement.lang=lang==='en'?'en':'zh-CN';document.title=t('docTitle');
+ document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=t(el.dataset.i)});
+ document.querySelectorAll('[data-ip]').forEach(el=>el.placeholder=t(el.dataset.ip));
+ document.querySelectorAll('[data-ia]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.ia)));
+ const tv=$('#ftag').value;$('#ftag').innerHTML=TAGS.map(g=>`<option value="${g}">${esc(tagT(g))}</option>`).join('');if(tv)$('#ftag').value=tv;
+ const bv=$('#fb').value;$('#fb').innerHTML=t('BR').map((b,i)=>`<option value="${i}">${esc(b)}</option>`).join('');if(bv)$('#fb').value=bv;
+ $('#lang').textContent=t('langBtn');if(editing)$('#fh').textContent=editing.isNew?t('addPast'):t('editT');
+ const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ $('#tip').hidden=standalone;$('#tip').textContent=ios?t('tipIos'):t('tipOther');
+ note(noteKey);
+}
+
+function render(){
+ const L=all(), PS=periods(L), lm=L.find(e=>e.k==='meal'), lp=L.find(e=>e.k==='poop'), lv=L.find(e=>e.k==='vit');
+ $('#st').innerHTML=`<span>${t('lastMeal')} <b>${lm?esc(ago(lm.t)):t('notYet')}</b></span><span>${t('lastPoop')} <b>${lp?esc(ago(lp.t)):t('notYet')}</b></span><span>${t('lastVit')} <b>${lv?esc(ago(lv.t)):t('notYet')}</b></span>${mensS(PS)}`;
+ $('#bMens').textContent=mensOn(PS)?t('mensEnd'):t('mensStart');
+ const now0=d0(Date.now()),first=L.length?d0(L[L.length-1].t):now0;
+ let n0=Math.round((now0-first)/864e5)+1;if(n0<30)n0=30;
+ days=[];for(let i=n0-1;i>=0;i--){const a=new Date(now0);a.setDate(a.getDate()-i);days.push(a.getTime())}
+ const by={};for(const e of L){if(e.k!==tab)continue;const k=dkey(e.t);(by[k]=by[k]||[]).push(e)}
+ const box=$('#wk'),fb=box.scrollHeight-box.scrollTop;
+ box.innerHTML=days.map((x,i)=>{const a=new Date(x),r=days.length-1-i,pd=pday(PS,x),day=by[dkey(x)]||[];
+  return `<div class="row"><span class="dl">${r===0?t('todayW'):r===1?t('yest'):esc(t('rowL')(a))}${pd?'<span class="mk" title="'+esc(t('mensTip')(pd))+'"></span>':''}</span><div class="tr">${day.map(e=>{const d=new Date(e.t);return `<i class="dot ${e.k}" style="left:${((d.getHours()*60+d.getMinutes())/14.4).toFixed(2)}%" title="${esc(t(e.k))} ${hm(e.t)}"></i>`}).join('')}</div></div>`}).join('');
+ box.scrollTop=box.scrollHeight-fb;
+ lastRange='';onRange();renderList();
+}
+function onRange(){if(!days.length)return;const box=$('#wk'),H=30;
+ const a=Math.min(days.length-1,Math.max(0,Math.floor(box.scrollTop/H+0.3))),b=Math.max(a,Math.min(days.length-1,Math.ceil((box.scrollTop+box.clientHeight)/H-0.3)-1)),key=a+'-'+b;
+ if(key===lastRange)return;lastRange=key;
+ const atEnd=b===days.length-1;
+ $('#wt').textContent=atEnd?t('lastN')(b-a+1):t('md')(new Date(days[a]))+' – '+t('md')(new Date(days[b]));$('#dp').value=dkey(days[b]);$('#dp').max=dkey(Date.now());$('#tdy').hidden=atEnd;
+}
+const detail=e=>(e.k==='poop'?[e.b?t('BR')[e.b]:'']:e.k==='mens'?[e.tag==='end'?t('end'):t('start')]:e.k==='meal'?[tagT(e.tag)]:[e.tag]).filter(Boolean).join(' · ');
+function renderList(){const L=all(),PS=periods(L);
+ const groups=[];for(const e of L){const k=dkey(e.t);let g=groups[groups.length-1];if(!g||g.k!==k){g={k,t:e.t,items:[]};groups.push(g)}g.items.push(e)}
+ if(!groups.length){$('#ls').innerHTML=`<p class="empty">${t('none')}</p>`;return}
+ $('#ls').innerHTML=groups.slice(0,shown).map(g=>{const c=k=>g.items.filter(x=>x.k===k).length,pd=pday(PS,d0(g.t));
+  return `<div class="dh">${esc(dayName(g.t))}<span>${esc(t('counts')(c('meal'),c('poop'),c('vit'),pd))}</span></div><ul>${g.items.map(e=>
+   `<li><time>${hm(e.t)}</time><span class="k ${e.k}">${esc(t(e.k))}</span><span class="d">${esc([detail(e),e.n].filter(Boolean).join(' · '))}</span><button class="ghost" data-ed="${esc(e.id)}">${t('edit')}</button></li>`).join('')}</ul>`}).join('')
+  +(groups.length>shown?`<button class="ghost more" id="more">${t('more')}</button>`:'');
+}
+
+let tt=null;
+function toast(msg,acts=[]){$('#tm').textContent=msg;['#ta','#tb'].forEach((s,i)=>{const b=$(s),a=acts[i];b.hidden=!a;if(a){b.textContent=a.l;b.onclick=()=>{hideToast();a.f()}}});$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(hideToast,6000)}
+function hideToast(){$('#toast').hidden=true}
+
+function log(k){const n=Date.now(),e={id:rid(),t:n,k,tag:k==='meal'?mealTag(n):k==='vit'?lastVit():k==='mens'?(mensOn(periods(all()))?'end':'start'):'',b:0,n:''};put(e);render();
+ toast(`${t('logged')} ${k==='mens'?(e.tag==='end'?t('mensEnd'):t('mensStart')):t(k)} ${hm(n)}`,[{l:t('details'),f:()=>openEdit(e)},{l:t('undo'),f:()=>{drop(e.id);render()}}])}
+
+const toLocal=x=>{const d=new Date(x);return dkey(x)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+function syncForm(){const k=$('#fm').k.value;$('#tagw').hidden=k!=='meal';$('#bw').hidden=k!=='poop';$('#vw').hidden=k!=='vit';$('#mw').hidden=k!=='mens'}
+function openEdit(e,isNew){editing={e,isNew};$('#fh').textContent=isNew?t('addPast'):t('editT');$('#fdel').hidden=!!isNew;
+ $('#fm').k.value=e.k;$('#ft').value=toLocal(e.t);$('#ftag').value=e.k==='meal'&&TAGS.includes(e.tag)?e.tag:mealTag(e.t);$('#fv').value=e.k==='vit'?e.tag||'':lastVit();$('#fms').value=e.k==='mens'&&e.tag==='end'?'end':'start';$('#fb').value=e.b||0;$('#fn').value=e.n||'';syncForm();$('#ov').hidden=false}
+function closeEdit(){$('#ov').hidden=true;editing=null}
+$('#fm').addEventListener('change',ev=>{if(ev.target.name==='k')syncForm()});
+$('#fm').addEventListener('submit',ev=>{ev.preventDefault();if(!editing)return;
+ const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec($('#ft').value);if(!m){$('#ft').focus();return}
+ const n=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime(),k=$('#fm').k.value;
+ const ne={id:editing.e.id,t:n,k,tag:k==='meal'?$('#ftag').value:k==='vit'?$('#fv').value.trim().slice(0,40):k==='mens'?$('#fms').value:'',b:k==='poop'?+$('#fb').value:0,n:$('#fn').value.trim().slice(0,120)};
+ put(ne);closeEdit();render();toast(t('saved'))});
+$('#fc').onclick=closeEdit;
+$('#ov').addEventListener('click',ev=>{if(ev.target.id==='ov')closeEdit()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&editing)closeEdit()});
+$('#fdel').onclick=()=>{const e=editing.e;drop(e.id);closeEdit();render();toast(t('deleted'),[{l:t('undo'),f:()=>{put(e);render()}}])};
+$('#bMeal').onclick=()=>log('meal');
+$('#bPoop').onclick=()=>log('poop');
+$('#bVit').onclick=()=>log('vit');
+$('#bMens').onclick=()=>log('mens');
+$('#bAdd').onclick=()=>openEdit({id:rid(),t:Date.now(),k:'meal',tag:'',b:0,n:''},true);
+$('#ls').addEventListener('click',ev=>{const b=ev.target.closest('[data-ed]');if(b){const e=find(b.dataset.ed);if(e)openEdit(e)}if(ev.target.id==='more'){shown+=14;renderList()}});
+$('#lang').onclick=()=>{lang=lang==='zh'?'en':'zh';try{localStorage.setItem(LL,lang)}catch(e){}applyLang();render()};
+let rt=0;$('#wk').addEventListener('scroll',()=>{if(!rt)rt=requestAnimationFrame(()=>{rt=0;onRange()})},{passive:true});
+$('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('#tdy').onclick=()=>{const b=$('#wk');b.scrollTop=b.scrollHeight};
+$('#dp').addEventListener('change',()=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec($('#dp').value);if(!m)return;const k=m[0];let i=days.findIndex(x=>dkey(x)===k);if(i<0)i=days.length&&k<dkey(days[0])?0:days.length-1;const b=$('#wk');b.scrollTop=(i+1)*30-b.clientHeight});
+
+/* ---------- export / import ---------- */
+function download(name,text,type){const blob=new Blob([text],{type}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+const stamp=()=>dkey(Date.now());
+$('#exJson').onclick=()=>download('meal-poop-backup-'+stamp()+'.json',JSON.stringify({app:'meal-poop-log',version:1,exported:new Date().toISOString(),entries:all().slice().reverse()},null,1),'application/json');
+$('#exCsv').onclick=()=>{const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const rows=[t('csvHead')].concat(all().slice().reverse().map(e=>[dkey(e.t),hm(e.t),t(e.k),detail(e),e.n]));
+ download('meal-poop-'+stamp()+'.csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')};
+$('#imBtn').onclick=()=>$('#imFile').click();
+$('#imFile').addEventListener('change',async()=>{const f=$('#imFile').files[0];$('#imFile').value='';if(!f)return;
+ try{const j=JSON.parse(await f.text()),list=Array.isArray(j)?j:j&&Array.isArray(j.entries)?j.entries:null;if(!list)throw 0;
+  const have=new Set(all().map(e=>e.id));let n=0;
+  for(const r of list){if(!ok(r)||have.has(r.id))continue;const e=clean(r),ym=ymk(e.t);(months[ym]=months[ym]||[]).push(e);have.add(e.id);n++}
+  persist();render();toast(t('imported')(n))}catch(e){toast(t('importFail'))}});
+
+setInterval(render,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+load();
+try{localStorage.setItem('mpl-test','1');localStorage.removeItem('mpl-test')}catch(e){canStore=false}
+applyLang();if(!canStore)note('nNoStore');render();
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
